@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MFTE Page Preview</title>
+<style>
+/* VOICE: honest preview of a plain ASP.NET Web Forms page
+   IDEA: a browser window showing localhost/MFTE.aspx
+   PICTURE: the page itself, with working lookups on sample data
+   COLOUR and TYPE: browser defaults (Times-like), page's own #1F5FAD and #E6F2FF
+   LAYOUT: thin note bar, then the browser frame */
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#d9dde3;font:15px/1.4 system-ui,sans-serif;color:#111}
+.note{padding:12px max(3vw,14px);background:#1F5FAD;color:#fff;font-size:14px}
+.note b{font-weight:600}
+.win{margin:18px max(3vw,10px) 30px;background:#fff;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.18);overflow:hidden}
+.bar{display:flex;align-items:center;gap:8px;padding:9px 12px;background:#eceef1;border-bottom:1px solid #cfd3d8}
+.dot{width:11px;height:11px;border-radius:50%;background:#ccc}.dot:nth-child(1){background:#ff5f57}.dot:nth-child(2){background:#febc2e}.dot:nth-child(3){background:#28c840}
+.url{flex:1;margin-left:8px;padding:5px 12px;background:#fff;border-radius:6px;font-size:13px;color:#555;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* the page itself uses browser-default styling, like a real Web Form */
+.page{padding:8px 10px 30px;font-family:"Times New Roman",Times,serif;font-size:16px;color:#000;overflow-x:auto}
+.page table.menu{width:100%;border-collapse:separate}
+.page .title{font-size:x-large;font-weight:bold;color:#1F5FAD}
+.page a.lb{color:#00e;text-decoration:underline;cursor:pointer}
+.page a.lb.on{color:#551a8b}
+.box{border:1px dotted gray}
+.lbl{background:#E6F2FF;font-weight:bold}
+.page td{padding:2px 3px;vertical-align:middle}
+.page select,.page input,.page button{font:13.33px Arial,sans-serif}
+.page button{padding:1px 6px}
+.gv{border-collapse:collapse;margin-top:2px}
+.gv th,.gv td{border:1px solid #000;padding:2px 4px;white-space:nowrap}
+.gv th{font-weight:bold}
+.panel{border:3px solid #1F5FAD;width:650px;max-width:100%;padding:2px}
+.view{display:none}.view.on{display:block}
+.hint{font:13px system-ui,sans-serif;color:#666;margin:6px 0}
+</style>
+</head>
+<body>
+<div class="note"><b>Preview of MFTE.aspx</b> with the sample data from MFTE_Tables.sql. Your real page uses plain browser styling, so it will look about like this. Unit Lookup works here; the other pages show what they look like after the Step 7 test certification.</div>
+<div class="win">
+  <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">https://localhost:44300/MFTE.aspx</span></div>
+  <div class="page">
+    <table class="menu"><tr>
+      <td class="title">MFTE Affordable Housing</td>
+      <td><a class="lb on" data-v="0">Unit Lookup</a></td>
+      <td><a class="lb" data-v="1">Households</a></td>
+      <td><a class="lb" data-v="2">Certifications</a></td>
+      <td><a class="lb" data-v="3">Units</a></td>
+      <td><a class="lb" data-v="4">Post New Limits</a></td>
+      <td><a class="lb" data-v="5">Reports</a></td>
+    </tr></table>
+    <br>
+
+    <div class="view on" id="v0">
+      <b>Unit Lookup</b> - pick a property and a unit to see its AMI, rent limit and income limit
+      <table class="box">
+        <tr><td class="lbl">Property:</td><td><select id="prop"></select></td></tr>
+        <tr><td class="lbl">Unit:</td><td><select id="unit"></select></td></tr>
+        <tr><td class="lbl">Unit details:</td><td id="info"></td></tr>
+        <tr><td class="lbl">Household size:</td><td id="sizes"></td></tr>
+        <tr><td class="lbl">Income limit:</td><td id="inc"></td></tr>
+        <tr><td class="lbl">Rent check (optional):</td><td>Monthly rent charged $ <input id="rent" style="width:80px"> <button id="chk">Check Rent</button> <span id="rentmsg"></span></td></tr>
+        <tr><td>&nbsp;</td><td><button id="start">Start a Certification for this Unit</button> <button id="clr">Clear</button></td></tr>
+      </table>
+      <br>
+      <b id="availLbl"></b>
+      <div id="avail"></div>
+      <p class="hint">Try Property A, then unit 317 (Studio), then household size 2.</p>
+    </div>
+
+    <div class="view" id="v1">
+      <b>Households</b>
+      <table class="box">
+        <tr><td class="lbl">First Name:</td><td><input></td></tr>
+        <tr><td class="lbl">Last Name:</td><td><input></td></tr>
+        <tr><td class="lbl">Household Size:</td><td><select><option>Select size</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></td></tr>
+        <tr><td class="lbl">Phone:</td><td><input></td></tr>
+        <tr><td class="lbl">Email:</td><td><input style="width:250px"></td></tr>
+        <tr><td><button>Save New Household</button></td><td><button>Clear Form</button></td></tr>
+        <tr><td class="lbl">Edit a household:</td><td><select id="hhEdit"></select> <button>Load for Editing</button> <button>Save Changes</button></td></tr>
+      </table>
+      <br><div id="gvHH"></div>
+    </div>
+
+    <div class="view" id="v2">
+      <b>Income Certification</b>
+      <table class="box">
+        <tr><td class="lbl">Unit:</td><td>Property A #317 (Studio, 65% AMI, P5)</td></tr>
+        <tr><td class="lbl">Household:</td><td><select><option>Nguyen, James</option></select></td></tr>
+        <tr><td class="lbl">Certification type:</td><td><label><input type="radio" name="ct" checked> Initial</label> <label><input type="radio" name="ct"> Recert</label></td></tr>
+        <tr><td class="lbl">Move-in date:</td><td><input type="date" value="2027-01-12"> (Initial only - sets the first recert date)</td></tr>
+        <tr><td class="lbl">New certification?</td><td><label><input type="checkbox"> Check this for the first income line</label></td></tr>
+        <tr><td class="lbl">Household member:</td><td><input></td></tr>
+        <tr><td class="lbl">Income source:</td><td><select><option>Select a source</option><option>Wages</option><option>Child Support</option></select></td></tr>
+        <tr><td class="lbl">Amount:</td><td>$ <input style="width:90px"> <label><input type="radio" name="per"> Weekly</label> <label><input type="radio" name="per"> Biweekly</label> <label><input type="radio" name="per"> Monthly</label> <label><input type="radio" name="per"> Annual</label></td></tr>
+        <tr><td><button>Save Income Line</button></td><td><button>Finish Certification</button> <button>Clear Certification</button></td></tr>
+      </table>
+      <br>
+      <table class="gv"><tr><th>LineNumber</th><th>MemberName</th><th>IncomeSource</th><th>AnnualIncome</th></tr>
+        <tr><td>1</td><td>James</td><td>Wages</td><td>67600.00</td></tr>
+        <tr><td>2</td><td>Kim</td><td>Child Support</td><td>6000.00</td></tr></table>
+      <br>
+      <div class="panel">
+        <table style="width:100%">
+          <tr><td style="font-size:large;color:#1F5FAD">Certification # 1 - Nguyen, James</td><td>Income lines</td><td><input value="2" style="width:90px"></td></tr>
+          <tr><td>12/7/2026 - Property A #317 (Studio, 65% AMI, P5)</td><td>Total annual income</td><td><input value="$73,600" style="width:90px"></td></tr>
+          <tr><td>&nbsp;</td><td>Income limit</td><td><input value="$85,540" style="width:90px"></td></tr>
+          <tr><td>&nbsp;</td><td>% of the limit</td><td><input value="86.0%" style="width:90px"></td></tr>
+        </table>
+        <span style="font-weight:bold;font-size:large;color:green">Eligible<br>Next recert due 1/1/2028</span><br><br>
+      </div>
+    </div>
+
+    <div class="view" id="v3">
+      <b>Units</b>
+      <table class="box">
+        <tr><td class="lbl">Property:</td><td><select id="uProp"></select></td></tr>
+        <tr><td class="lbl">Unit Number:</td><td><input style="width:80px"></td></tr>
+        <tr><td class="lbl">Unit Type:</td><td><select><option>Select a type</option><option>SEDU</option><option>Studio</option><option>1BR</option><option>2BR</option><option>3BR</option></select></td></tr>
+        <tr><td class="lbl">AMI %:</td><td><input style="width:80px"> (fills in from the program, I can change it)</td></tr>
+        <tr><td class="lbl">Program(s):</td><td><input style="width:250px"></td></tr>
+        <tr><td><button>Save New Unit</button></td><td><button>Clear Form</button></td></tr>
+        <tr><td class="lbl">Edit a unit:</td><td><select id="uEdit"></select> <button>Load for Editing</button> <button>Save Changes</button></td></tr>
+      </table>
+      <br><div id="gvUnits"></div>
+    </div>
+
+    <div class="view" id="v4">
+      <b>Post New Rent Limits</b> - add each new limit from the city's chart, then post them all at once
+      <table class="box">
+        <tr><td class="lbl">Program:</td><td><label><input type="radio" name="lp" checked> P5</label> <label><input type="radio" name="lp"> P6</label></td></tr>
+        <tr><td class="lbl">AMI %:</td><td><select><option>Select AMI</option><option>40</option><option>60</option><option>65</option></select></td></tr>
+        <tr><td class="lbl">Unit Type:</td><td><select><option>Select a type</option><option>Studio</option></select></td></tr>
+        <tr><td class="lbl">New max rent:</td><td>$ <input style="width:80px"></td></tr>
+        <tr><td><button>Add to List</button></td><td><button>Post All New Limits</button> <button>Clear List</button></td></tr>
+      </table>
+      <br><b>New limits waiting to be posted</b>
+      <table class="gv"><tr><th>Program</th><th>AMIPercent</th><th>UnitType</th><th>OldMaxRent</th><th>NewMaxRent</th><th>PercentChange</th></tr>
+        <tr><td>P5</td><td>65</td><td>Studio</td><td>1870</td><td>1900</td><td>1.6</td></tr>
+        <tr><td>P5</td><td>75</td><td>1BR</td><td>2312</td><td>2380</td><td>2.9</td></tr></table>
+      <br><b>Rent limits table</b> <span class="hint">(first 14 of 70 rows)</span>
+      <div id="gvRL"></div>
+    </div>
+
+    <div class="view" id="v5">
+      <b>Set-Aside Summary by Property</b>
+      <div id="gvSum"></div>
+      <br><b>Power BI Reports</b><br>
+      <div style="margin-top:6px;width:900px;max-width:100%;height:260px;border:1px solid #bbb;display:grid;place-items:center;font:14px system-ui,sans-serif;color:#777;background:#fafafa">Your embedded Power BI report shows here (vacancy by property, recert status, days ahead or behind, income bands)</div>
+    </div>
+  </div>
+</div>
+<script>
+{
+const D={"FA26Properties": [["Property A", "Capitol Hill", "P5"], ["Property B", "Ballard", "P5"], ["Property C", "Fremont", "P5"], ["Property D", "Columbia City", "P6"], ["Property E", "South Lake Union", "P6"]], "FA26Units": [["Property A", "208", "SEDU", 0, 40, "MFTE P5"], ["Property A", "312", "SEDU", 0, 40, "MFTE P5"], ["Property A", "416", "Studio", 0, 65, "MFTE P5"], ["Property A", "317", "Studio", 0, 65, "MFTE P5"], ["Property A", "204", "1BR", 1, 75, "MFTE P5"], ["Property A", "308", "1BR", 1, 75, "MFTE P5"], ["Property A", "412", "2BR", 2, 85, "MFTE P5"], ["Property B", "208", "Studio", 0, 65, "MFTE P5"], ["Property B", "312", "Studio", 0, 65, "MFTE P5"], ["Property B", "416", "1BR", 1, 75, "MFTE P5"], ["Property B", "520", "1BR", 1, 75, "MFTE P5"], ["Property B", "204", "1BR", 1, 75, "MFTE P5"], ["Property B", "308", "2BR", 2, 85, "MFTE P5"], ["Property C", "208", "SEDU", 0, 40, "MFTE P5"], ["Property C", "312", "Studio", 0, 65, "MFTE P5"], ["Property C", "416", "1BR", 1, 75, "MFTE P5"], ["Property C", "520", "1BR", 1, 75, "MFTE P5"], ["Property C", "204", "2BR", 2, 85, "MFTE P5"], ["Property C", "308", "3BR", 3, 85, "MFTE P5"], ["Property D", "208", "SEDU", 0, 40, "MFTE P6"], ["Property D", "312", "SEDU", 0, 40, "MFTE P6"], ["Property D", "416", "Studio", 0, 60, "MFTE P6"], ["Property D", "520", "1BR", 1, 70, "MFTE P6"], ["Property D", "204", "1BR", 1, 70, "MFTE P6"], ["Property D", "308", "2BR", 2, 85, "MFTE P6"], ["Property D", "412", "3BR", 3, 90, "MFTE P6"], ["Property E", "208", "SEDU", 0, 40, "MFTE P6"], ["Property E", "312", "Studio", 0, 60, "MFTE P6"], ["Property E", "416", "Studio", 0, 60, "MFTE P6"], ["Property E", "520", "1BR", 1, 70, "MFTE P6"], ["Property E", "204", "2BR", 2, 85, "MFTE P6"], ["Property E", "308", "2BR", 2, 85, "MFTE P6"]], "FA26IncomeLimits": [["P5", 40, 1, 46040], ["P5", 40, 2, 52640], ["P5", 40, 3, 59200], ["P5", 40, 4, 65760], ["P5", 40, 5, 71040], ["P5", 40, 6, 76320], ["P5", 60, 1, 69060], ["P5", 60, 2, 78960], ["P5", 60, 3, 88800], ["P5", 60, 4, 98640], ["P5", 60, 5, 106560], ["P5", 60, 6, 114480], ["P5", 65, 1, 74815], ["P5", 65, 2, 85540], ["P5", 65, 3, 96200], ["P5", 65, 4, 106860], ["P5", 65, 5, 115440], ["P5", 65, 6, 124020], ["P5", 70, 1, 80570], ["P5", 70, 2, 92120], ["P5", 70, 3, 103600], ["P5", 70, 4, 115080], ["P5", 70, 5, 124320], ["P5", 70, 6, 133560], ["P5", 75, 1, 86325], ["P5", 75, 2, 98700], ["P5", 75, 3, 111000], ["P5", 75, 4, 123300], ["P5", 75, 5, 133200], ["P5", 75, 6, 143100], ["P5", 85, 1, 97835], ["P5", 85, 2, 111860], ["P5", 85, 3, 125800], ["P5", 85, 4, 139740], ["P5", 85, 5, 150960], ["P5", 85, 6, 162180], ["P5", 90, 1, 103590], ["P5", 90, 2, 118440], ["P5", 90, 3, 133200], ["P5", 90, 4, 147960], ["P5", 90, 5, 159840], ["P5", 90, 6, 171720], ["P6", 40, 1, 45980], ["P6", 40, 2, 52543], ["P6", 40, 3, 59105], ["P6", 40, 4, 65668], ["P6", 40, 5, 70935], ["P6", 40, 6, 76201], ["P6", 60, 1, 68970], ["P6", 60, 2, 78814], ["P6", 60, 3, 88658], ["P6", 60, 4, 98502], ["P6", 60, 5, 106402], ["P6", 60, 6, 114302], ["P6", 65, 1, 74718], ["P6", 65, 2, 85382], ["P6", 65, 3, 96046], ["P6", 65, 4, 106710], ["P6", 65, 5, 115269], ["P6", 65, 6, 123827], ["P6", 70, 1, 80465], ["P6", 70, 2, 91950], ["P6", 70, 3, 103434], ["P6", 70, 4, 114919], ["P6", 70, 5, 124136], ["P6", 70, 6, 133352], ["P6", 75, 1, 86213], ["P6", 75, 2, 98517], ["P6", 75, 3, 110822], ["P6", 75, 4, 123127], ["P6", 75, 5, 133002], ["P6", 75, 6, 142878], ["P6", 85, 1, 97708], ["P6", 85, 2, 111653], ["P6", 85, 3, 125599], ["P6", 85, 4, 139544], ["P6", 85, 5, 150736], ["P6", 85, 6, 161928], ["P6", 90, 1, 103455], ["P6", 90, 2, 118221], ["P6", 90, 3, 132987], ["P6", 90, 4, 147753], ["P6", 90, 5, 159603], ["P6", 90, 6, 171453]], "FA26RentLimits": [["P5", 40, "SEDU", 1151], ["P5", 60, "SEDU", 1726], ["P5", 65, "SEDU", 1870], ["P5", 70, "SEDU", 2014], ["P5", 75, "SEDU", 2158], ["P5", 85, "SEDU", 2445], ["P5", 90, "SEDU", 2589], ["P5", 40, "Studio", 1151], ["P5", 60, "Studio", 1726], ["P5", 65, "Studio", 1870], ["P5", 70, "Studio", 2014], ["P5", 75, "Studio", 2158], ["P5", 85, "Studio", 2445], ["P5", 90, "Studio", 2589], ["P5", 40, "1BR", 1233], ["P5", 60, "1BR", 1850], ["P5", 65, "1BR", 2004], ["P5", 70, "1BR", 2158], ["P5", 75, "1BR", 2312], ["P5", 85, "1BR", 2621], ["P5", 90, "1BR", 2775], ["P5", 40, "2BR", 1480], ["P5", 60, "2BR", 2220], ["P5", 65, "2BR", 2405], ["P5", 70, "2BR", 2590], ["P5", 75, "2BR", 2775], ["P5", 85, "2BR", 3145], ["P5", 90, "2BR", 3330], ["P5", 40, "3BR", 1710], ["P5", 60, "3BR", 2565], ["P5", 65, "3BR", 2778], ["P5", 70, "3BR", 2992], ["P5", 75, "3BR", 3206], ["P5", 85, "3BR", 3633], ["P5", 90, "3BR", 3847], ["P6", 40, "SEDU", 1149], ["P6", 60, "SEDU", 1724], ["P6", 65, "SEDU", 1867], ["P6", 70, "SEDU", 2011], ["P6", 75, "SEDU", 2155], ["P6", 85, "SEDU", 2442], ["P6", 90, "SEDU", 2586], ["P6", 40, "Studio", 1149], ["P6", 60, "Studio", 1724], ["P6", 65, "Studio", 1867], ["P6", 70, "Studio", 2011], ["P6", 75, "Studio", 2155], ["P6", 85, "Studio", 2442], ["P6", 90, "Studio", 2586], ["P6", 40, "1BR", 1231], ["P6", 60, "1BR", 1847], ["P6", 65, "1BR", 2001], ["P6", 70, "1BR", 2155], ["P6", 75, "1BR", 2309], ["P6", 85, "1BR", 2617], ["P6", 90, "1BR", 2770], ["P6", 40, "2BR", 1477], ["P6", 60, "2BR", 2216], ["P6", 65, "2BR", 2401], ["P6", 70, "2BR", 2585], ["P6", 75, "2BR", 2770], ["P6", 85, "2BR", 3139], ["P6", 90, "2BR", 3324], ["P6", 40, "3BR", 1707], ["P6", 60, "3BR", 2561], ["P6", 65, "3BR", 2774], ["P6", 70, "3BR", 2988], ["P6", 75, "3BR", 3201], ["P6", 85, "3BR", 3415], ["P6", 90, "3BR", 3841]], "FA26Households": [["Maria", "Lopez", 1], ["James", "Nguyen", 2], ["Aisha", "Brown", 3]]};
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const props=D.FA26Properties.map(r=>({name:r[0],hood:r[1],prog:r[2]}));
+const units=D.FA26Units.map((r,i)=>({id:i+1,prop:r[0],num:r[1],type:r[2],beds:r[3],ami:r[4],progs:r[5],occ:false,last:'',due:''}));
+const u317=units.find(u=>u.prop==='Property A'&&u.num==='317');u317.occ=true;u317.last='12/7/2026';u317.due='1/1/2028';
+const inc={},rent={};
+D.FA26IncomeLimits.forEach(r=>inc[r[0]+'|'+r[1]+'|'+r[2]]=r[3]);
+D.FA26RentLimits.forEach(r=>rent[r[0]+'|'+r[1]+'|'+r[2]]=r[3]);
+const progOf=p=>props.find(x=>x.name===p).prog;
+const money=n=>'$'+Math.round(n).toLocaleString('en-US');
+const gv=(cols,rows)=>'<table class="gv"><tr>'+cols.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</table>';
+const $=id=>document.getElementById(id);
+
+document.querySelectorAll('a.lb').forEach(a=>a.addEventListener('click',()=>{
+  document.querySelectorAll('a.lb').forEach(x=>x.classList.toggle('on',x===a));
+  document.querySelectorAll('.view').forEach((v,i)=>v.classList.toggle('on',String(i)===a.dataset.v));
+}));
+
+const opts=(first,list)=>'<option>'+esc(first)+'</option>'+list.map(([v,t])=>'<option value="'+esc(v)+'">'+esc(t)+'</option>').join('');
+$('prop').innerHTML=opts('Select a property',props.map(p=>[p.name,p.name]));
+$('uProp').innerHTML=$('prop').innerHTML;
+$('unit').innerHTML='';
+$('sizes').innerHTML=[1,2,3,4,5,6].map(n=>'<label><input type="radio" name="hs" value="'+n+'"> '+n+'</label> ').join('');
+let cur=null;
+
+function clearInfo(){cur=null;$('info').innerHTML='';$('inc').textContent='';$('rentmsg').textContent='';}
+function showAvail(){
+  const p=$('prop').value;
+  if(!p||p==='Select a property'){$('availLbl').textContent='';$('avail').innerHTML='';return;}
+  const all=units.filter(u=>u.prop===p), open=all.filter(u=>!u.occ).sort((a,b)=>a.beds-b.beds||a.num.localeCompare(b.num));
+  $('availLbl').textContent='Available now at '+p+': '+open.length+' of '+all.length+' set-aside units';
+  $('avail').innerHTML=gv(['UnitNumber','UnitType','AMIPercent','RentLimit'],open.map(u=>[u.num,u.type,u.ami,rent[progOf(p)+'|'+u.ami+'|'+u.type]??'']));
+}
+function showInc(){
+  const s=document.querySelector('input[name=hs]:checked'); if(!s)return;
+  if(!cur){$('inc').textContent='Pick a unit first';return;}
+  const v=inc[cur.prog+'|'+cur.u.ami+'|'+s.value];
+  $('inc').textContent=v?'A household of '+s.value+' at '+cur.u.ami+'% AMI ('+cur.prog+') can earn up to '+money(v)+' a year':'No income limit found for this AMI and household size';
+}
+$('prop').addEventListener('change',()=>{
+  clearInfo();showAvail();const p=$('prop').value;
+  if(p==='Select a property'){$('unit').innerHTML='';return;}
+  $('unit').innerHTML=opts('Select a unit',units.filter(u=>u.prop===p).sort((a,b)=>a.num.localeCompare(b.num)).map(u=>[u.id,u.num+' ('+u.type+')']));
+});
+$('unit').addEventListener('change',()=>{
+  clearInfo();const u=units.find(x=>String(x.id)===$('unit').value); if(!u)return;
+  const prog=progOf(u.prop), r=rent[prog+'|'+u.ami+'|'+u.type]||0; cur={u,prog,r};
+  let due='Not certified yet';
+  if(u.due){const d=new Date(u.due),t=new Date();t.setHours(0,0,0,0);due='Recert due '+u.due+' ('+Math.round((d-t)/864e5)+' days)';}
+  $('info').innerHTML=esc(u.type)+', '+u.beds+' bedroom(s)<br>AMI: '+u.ami+'%<br>Program(s): '+esc(u.progs)+'<br>Rent limit: '+money(r)+' per month (includes fees and basic utilities)<br>'+esc(due);
+  showInc();
+});
+$('sizes').addEventListener('change',showInc);
+$('chk').addEventListener('click',()=>{
+  const m=$('rentmsg'); if(!cur){m.style.color='';m.textContent='Pick a unit first';return;}
+  const v=parseFloat($('rent').value); if(isNaN(v)){m.style.color='';m.textContent='Type the monthly rent as a number';return;}
+  const d=cur.r-v; m.style.color=d>=0?'green':'red'; m.textContent=d>=0?'OK - '+money(d)+' under the limit':'Over the limit by '+money(-d);
+});
+$('start').addEventListener('click',()=>{if(cur)document.querySelector('a.lb[data-v="2"]').click();});
+$('clr').addEventListener('click',()=>{$('prop').selectedIndex=0;$('unit').innerHTML='';document.querySelectorAll('input[name=hs]').forEach(x=>x.checked=false);$('rent').value='';clearInfo();showAvail();});
+
+const hh=D.FA26Households.map((r,i)=>({id:i+1,f:r[0],l:r[1],size:r[2]}));
+hh[1].last='12/7/2026';hh[1].n=1;
+$('hhEdit').innerHTML=opts('Select a household to edit',hh.slice().sort((a,b)=>a.l.localeCompare(b.l)).map(h=>[h.id,h.l+', '+h.f]));
+$('gvHH').innerHTML=gv(['HouseholdID','FirstName','LastName','FullName','HouseholdSize','Phone','Email','FirstContactDate','LastCertDate','NumberCerts'],
+  hh.slice().sort((a,b)=>a.l.localeCompare(b.l)).map(h=>[h.id,h.f,h.l,h.l+', '+h.f,h.size,'','','12/6/2026',h.last||'',h.n||0]));
+$('uEdit').innerHTML=opts('Select a unit to edit',units.map(u=>[u.id,u.prop+' - #'+u.num]));
+$('gvUnits').innerHTML=gv(['UnitID','PropertyName','UnitNumber','UnitType','Bedrooms','AMIPercent','Programs','Occupied','LastCertified','RecertDue'],
+  units.slice().sort((a,b)=>a.prop.localeCompare(b.prop)||a.num.localeCompare(b.num)).map(u=>[u.id,u.prop,u.num,u.type,u.beds,u.ami,u.progs,u.occ?'☑':'☐',u.last,u.due]));
+$('gvRL').innerHTML=gv(['Program','AMIPercent','UnitType','MaxRent','EffectiveDate'],
+  D.FA26RentLimits.slice().sort((a,b)=>a[0].localeCompare(b[0])||a[2].localeCompare(b[2])||a[1]-b[1]).slice(0,14).map(r=>[r[0],r[1],r[2],r[3],'5/15/2026']));
+$('gvSum').innerHTML=gv(['PropertyName','MFTEProgram','SetAsideUnits','Certified','Vacant','LastCertification','NextRecertDue'],
+  props.map(p=>{const a=units.filter(u=>u.prop===p.name),c=a.filter(u=>u.occ);return[p.name,p.prog,a.length,c.length,a.length-c.length,c[0]?.last||'',c[0]?.due||''];}));
+}
+</script>
+</body>
+</html>
